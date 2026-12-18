@@ -1,0 +1,8 @@
+"use client";
+import {useState} from "react";
+export default function Admin(){
+ const [key,setKey]=useState(""),[orders,setOrders]=useState<any[]>([]),[error,setError]=useState("");
+ async function load(){setError("");const r=await fetch("/api/admin/orders",{headers:{"x-admin-key":key}});const d=await r.json();if(!r.ok){setError(d.error||"Unable to load orders");return}setOrders(d.orders||[])}
+ async function update(id:string,status:string){const r=await fetch("/api/admin/orders",{method:"PATCH",headers:{"Content-Type":"application/json","x-admin-key":key},body:JSON.stringify({id,status})});const d=await r.json();if(!r.ok){setError(d.error||"Update failed");return}setOrders((o)=>o.map(x=>x.id===id?{...x,status}:x))}
+ return <main className="admin-page"><a href="/" className="admin-back">← Storefront</a><div className="eyebrow dark"><span/> PRIVATE WORKSPACE</div><h1>Spicy Bites <em>orders.</em></h1><p>Enter the server-side ADMIN_API_KEY from your deployment environment.</p><div className="admin-access"><input type="password" value={key} onChange={e=>setKey(e.target.value)} placeholder="Admin API key"/><button onClick={load}>Load orders</button></div>{error&&<p className="admin-error">{error}</p>}<div className="admin-list">{orders.map(o=><article key={o.id}><b>Order {String(o.id).slice(0,8)}</b><h3>{o.customer_name} · {o.phone}</h3><p>{o.address} · {o.fulfillment}</p><p>{(o.items||[]).map((i:any)=>`${i.quantity} × ${i.name}`).join(", ")}</p><div className="admin-order-bottom"><strong>Rs. {o.total}</strong><select value={o.status} onChange={e=>update(o.id,e.target.value)}>{["pending","confirmed","preparing","ready","completed","cancelled"].map(s=><option key={s}>{s}</option>)}</select></div></article>)}</div></main>
+}
